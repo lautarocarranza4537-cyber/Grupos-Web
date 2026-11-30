@@ -312,6 +312,67 @@
     .card h3{font-size:15px;line-height:1.25;margin:0;overflow-wrap:anywhere}
     @media(max-width:620px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card-img{height:78px}.card-body{padding:8px}.card-body h3{font-size:14px}}
     @media(max-width:300px){.grid{grid-template-columns:1fr}}
+  
+    /* Professional polish: preserve the existing controls, seasonal layer and compact cards. */
+    .topbar{border-bottom-color:#ffffff16;box-shadow:0 6px 30px #060a111f}
+    .brand-mark{box-shadow:0 5px 18px #d4ff6320}
+    .hero{background:radial-gradient(ellipse at 82% 26%,#a68cff1a,transparent 36%),radial-gradient(ellipse at 14% 4%,#d4ff630c,transparent 38%),#10131c;min-height:570px}
+    .hero h1{max-width:660px;line-height:1.03;letter-spacing:-.055em;text-wrap:balance}
+    .hero-copy>p{max-width:450px;font-size:16px;line-height:1.7;color:#c2c8d6}
+    .hero-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:22px}
+    .hero-actions .button{min-height:48px;border-radius:10px;padding:0 19px;gap:16px}
+    .hero-secondary{background:#ffffff09;border:1px solid #ffffff35;color:#edf0f7}
+    .hero-secondary:hover{background:#ffffff15;border-color:#a68cff88}
+    .hero-highlights{display:flex;flex-wrap:wrap;gap:10px 17px;margin-top:23px;color:#c5cad6;font-size:11px;font-weight:600}
+    .hero-highlights span{display:inline-flex;align-items:center;gap:6px}
+    .hero-highlights i{font:700 9px var(--sans);font-style:normal;color:#d4ff63}
+    .section-head{align-items:end;margin-bottom:9px;gap:12px}
+    .section-head h2{letter-spacing:-.04em}
+    .count{flex:none;padding:5px 10px;border:1px solid #ffffff20;border-radius:999px;background:#ffffff08;color:#c9cfdd}
+    .directory-intro{margin:0 0 20px;color:#b7bece;font-size:14px;line-height:1.65;max-width:650px}
+    .search{height:56px;border-radius:12px;background:#181e2c;border-color:#424a60;margin-bottom:14px;box-shadow:0 8px 24px #070a121f}
+    .search span{color:#d4ff63;font-size:26px}
+    .directory-tools{margin:0 0 24px;gap:8px}
+    .directory-tools select,.tool-button{min-height:42px;border-radius:9px;font-size:12px;cursor:pointer}
+    .directory-tools select{flex:1 1 145px;max-width:250px}
+    .tool-button:disabled{opacity:.55;cursor:not-allowed}
+    .expiry-notice{border-radius:14px;line-height:1.65}
+    .card{border-radius:12px}.card h3{line-height:1.3}
+    .card-open:focus-visible{border-radius:12px}
+    .directory-guide{padding:24px;border:1px solid #ffffff19;border-radius:16px;background:#ffffff05}
+    .directory-guide h3{margin-top:19px}.directory-guide p:last-child{margin-bottom:0}
+    .publish{gap:clamp(32px,5vw,70px)}
+    .publish-intro h2{text-wrap:balance;letter-spacing:-.04em}
+    .note{font-size:12px;line-height:1.7}
+    .form{align-content:start;padding:24px;border:1px solid #ffffff1a;border-radius:18px;background:#ffffff05;box-shadow:0 18px 50px #0002}
+    .field{font-size:12px;gap:8px}.field input,.field textarea,.field select{min-height:46px;border-radius:9px;font-size:14px;line-height:1.5}
+    .field small{font-size:11px;line-height:1.5}.field textarea{min-height:110px}
+    .footer a:not(.brand):hover{text-decoration:underline;text-underline-offset:3px}
+    [data-theme="light"] .hero{background:radial-gradient(ellipse at 82% 26%,#e3dbf8,transparent 38%),radial-gradient(ellipse at 14% 4%,#ebf2d8,transparent 38%),#f8f9fc}
+    [data-theme="light"] .hero-secondary{background:#fff;border-color:#aeb8ca;color:#263247}
+    [data-theme="light"] .hero-secondary:hover{background:#f0eef8;border-color:#765bb3}
+    [data-theme="light"] .hero-highlights{color:#47546a}
+    [data-theme="light"] .hero-highlights i{color:#536d1e}
+    [data-theme="light"] .count{color:#435069;border-color:#cbd2df;background:#ffffffcc}
+    [data-theme="light"] .directory-intro{color:#4b586d}
+    [data-theme="light"] .search span{color:#587026}
+    [data-theme="light"] .directory-guide{border-color:#d4dbe7;background:#ffffffaa}
+    [data-theme="light"] .form{background:#fff;border-color:#d5dce7;box-shadow:0 18px 45px #25324d12}
+    @media(max-width:620px){
+      .hero{min-height:570px;padding-top:62px}
+      .hero-copy{padding-top:14px}.hero h1{font-size:clamp(42px,11vw,56px);letter-spacing:-.05em}
+      .hero-copy>p{font-size:14px;max-width:335px}
+      .hero-actions{gap:8px}.hero-actions .button{min-height:44px;padding:0 13px;gap:8px;font-size:12px}
+      .hero-highlights{max-width:330px;gap:7px 14px;margin-top:17px;font-size:10px}
+      .hero-art{top:290px;right:-90px;opacity:.35}
+      .directory-intro{font-size:13px;margin-bottom:16px}.directory-tools{gap:7px}
+      .directory-tools select{flex:1 1 calc(50% - 7px);min-width:0;max-width:none}
+      .tool-button{flex:1 1 auto}.directory-guide{padding:19px}
+      .form{padding:16px}.publish{gap:25px}
+    }
+    @media(max-width:360px){.hero-actions .button{font-size:11px;padding:0 10px}.hero-highlights{font-size:9px}}
+    @media(prefers-reduced-motion:reduce){.hero-secondary,.search,.card{transition:none!important}}
+
   </style>
 </head>
 <body>
@@ -331,7 +392,7 @@
   <a class="skip-link" href="#explorar">Saltar al directorio</a>
   <header class="topbar"><a class="brand" href="#inicio"><span class="brand-mark">G</span><span>grupos<span class="brand-light">web</span></span></a><div><a class="top-link" href="#publicar">Publicar un grupo ↗</a><button class="account-button" id="account-button" type="button">Entrar / crear cuenta</button><button class="theme-toggle" id="theme-toggle" type="button" aria-label="Tema claro u oscuro" aria-pressed="false">☾ Oscuro</button></div></header>
   <main id="inicio">
-    <section class="hero"><div class="holiday-scene" id="holiday-scene" aria-hidden="true" hidden><span class="holiday-figure">☃️</span><span class="holiday-figure">🎄</span><span class="holiday-figure">⛄</span></div><div class="hero-copy"><div class="eyebrow"><span class="live-dot"></span> COMUNIDADES PARA ENCONTRARTE</div><h1>Tu próxima<br><span>comunidad</span> de WhatsApp.</h1><p>Encontrá grupos de WhatsApp para unirte, explorá comunidades por tus intereses y compartí la tuya.</p><a class="button button-primary" href="#explorar">Explorar grupos <span>↓</span></a></div><div class="hero-art" aria-hidden="true"><div class="orb one"></div><div class="orb two"></div><div class="orbit"></div><div class="orbit alt"></div><div class="hero-g">G</div><div class="float-tag tag-a">✦ gente nueva</div><div class="float-tag tag-b">● comunidad</div></div><div class="hero-bottom"><span>UN LUGAR PARA CADA INTERÉS</span><span class="hero-line"></span><span>01 — 03</span></div></section>
+    <section class="hero"><div class="holiday-scene" id="holiday-scene" aria-hidden="true" hidden><span class="holiday-figure">☃️</span><span class="holiday-figure">🎄</span><span class="holiday-figure">⛄</span></div><div class="hero-copy"><div class="eyebrow"><span class="live-dot"></span> COMUNIDADES PARA ENCONTRARTE</div><h1>Tu próxima<br><span>comunidad</span> de WhatsApp.</h1><p>Encontrá grupos de WhatsApp para unirte, explorá comunidades por tus intereses y compartí la tuya.</p><div class="hero-actions"><a class="button button-primary" href="#explorar">Explorar grupos <span aria-hidden="true">↓</span></a><a class="button hero-secondary" href="#publicar">Publicar mi grupo <span aria-hidden="true">↗</span></a></div><div class="hero-highlights" aria-label="Cómo funciona"><span><i aria-hidden="true">01</i> Explorá por intereses</span><span><i aria-hidden="true">02</i> Revisá la ficha</span><span><i aria-hidden="true">03</i> Unite en WhatsApp</span></div></div><div class="hero-art" aria-hidden="true"><div class="orb one"></div><div class="orb two"></div><div class="orbit"></div><div class="orbit alt"></div><div class="hero-g">G</div><div class="float-tag tag-a">✦ gente nueva</div><div class="float-tag tag-b">● comunidad</div></div><div class="hero-bottom"><span>UN LUGAR PARA CADA INTERÉS</span><span class="hero-line"></span><span>01 — 03</span></div></section>
   <script>
   (() => {
     const now = new Date(), month = now.getMonth(), day = now.getDate();
@@ -415,7 +476,7 @@
     window.addEventListener('pagehide',()=>{stopSnow();playerFrame.removeAttribute('src');playerObserver.disconnect();capObserver.disconnect();},{once:true});
   })();
   </script>
-    <section class="content" id="explorar"><aside class="expiry-notice" role="note"><strong>Base temporal:</strong> esta base gratuita de Render vence a los <b>30 días</b>. <p>Si el sitio queda inactivo, los grupos podrían dejar de verse y tal vez haya que volver a publicarlos cuando se reactive. Guardá la descripción y el enlace de tu grupo.</p></aside><div class="section-head"><div><div class="eyebrow muted">DIRECTORIO ABIERTO</div><h2>Encontrá tu grupo</h2></div><span class="count" id="count" role="status" aria-live="polite" aria-atomic="true">Cargando…</span></div><label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" aria-label="Buscar grupos" aria-describedby="search-help" list="search-suggestions" placeholder="Buscá por nombre, descripción o categoría…" autocomplete="off"></label><datalist id="search-suggestions"></datalist><span class="sr-only" id="search-help">Al escribir, podés elegir una sugerencia de nombre o categoría de los grupos públicos. También podés escribir cualquier búsqueda.</span><div class="directory-tools" aria-label="Filtros de grupos"><label class="sr-only" for="category-filter">Filtrar por categoría</label><select id="category-filter" aria-label="Filtrar por categoría"><option value="">Todas las categorías</option></select><label class="sr-only" for="language-filter">Filtrar por idioma</label><select id="language-filter" aria-label="Filtrar por idioma"><option value="">Todos los idiomas</option></select><label class="sr-only" for="publication-filter">Filtrar por estado</label><select id="publication-filter" aria-label="Filtrar por estado"><option value="">Todos los estados</option><option value="active">Abiertos a nuevos miembros</option><option value="closed">Cerrados a nuevos miembros</option></select><label class="sr-only" for="sort-groups">Ordenar grupos</label><select id="sort-groups" aria-label="Ordenar grupos"><option value="newest">Más nuevos</option><option value="rating">Mejor puntuados</option><option value="rated">Más votados</option><option value="name">Nombre A-Z</option><option value="recent">Vistos recientemente</option></select><button type="button" class="tool-button" id="favorites-filter" aria-pressed="false">♡ Guardados</button><button type="button" class="tool-button" id="reset-filters" disabled>Restablecer filtros</button></div><span class="sr-only" id="filter-feedback" role="status" aria-live="polite"></span><button class="toggle-blocked" id="toggle-blocked" type="button" hidden>Ver publicaciones bloqueadas</button><div class="status loading" id="status" role="status">Conectando con el directorio…</div><div class="grid" id="grid"></div><div class="empty" id="empty" hidden><h3>Todavía no hay grupos por acá</h3><p>Podés ser la primera persona en compartir uno.</p></div>
+    <section class="content" id="explorar"><aside class="expiry-notice" role="note"><strong>Base temporal:</strong> esta base gratuita de Render vence a los <b>30 días</b>. <p>Si el sitio queda inactivo, los grupos podrían dejar de verse y tal vez haya que volver a publicarlos cuando se reactive. Guardá la descripción y el enlace de tu grupo.</p></aside><div class="section-head"><div><div class="eyebrow muted">DIRECTORIO ABIERTO</div><h2>Encontrá tu grupo</h2></div><span class="count" id="count" role="status" aria-live="polite" aria-atomic="true">Cargando…</span></div><p class="directory-intro">Buscá por nombre o tema y abrí una ficha para conocer los detalles antes de unirte.</p><label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" aria-label="Buscar grupos" aria-describedby="search-help" list="search-suggestions" placeholder="Buscá por nombre, descripción o categoría…" autocomplete="off"></label><datalist id="search-suggestions"></datalist><span class="sr-only" id="search-help">Al escribir, podés elegir una sugerencia de nombre o categoría de los grupos públicos. También podés escribir cualquier búsqueda.</span><div class="directory-tools" aria-label="Filtros de grupos"><label class="sr-only" for="category-filter">Filtrar por categoría</label><select id="category-filter" aria-label="Filtrar por categoría"><option value="">Todas las categorías</option></select><label class="sr-only" for="language-filter">Filtrar por idioma</label><select id="language-filter" aria-label="Filtrar por idioma"><option value="">Todos los idiomas</option></select><label class="sr-only" for="publication-filter">Filtrar por estado</label><select id="publication-filter" aria-label="Filtrar por estado"><option value="">Todos los estados</option><option value="active">Abiertos a nuevos miembros</option><option value="closed">Cerrados a nuevos miembros</option></select><label class="sr-only" for="sort-groups">Ordenar grupos</label><select id="sort-groups" aria-label="Ordenar grupos"><option value="newest">Más nuevos</option><option value="rating">Mejor puntuados</option><option value="rated">Más votados</option><option value="name">Nombre A-Z</option><option value="recent">Vistos recientemente</option></select><button type="button" class="tool-button" id="favorites-filter" aria-pressed="false">♡ Guardados</button><button type="button" class="tool-button" id="reset-filters" disabled>Restablecer filtros</button></div><span class="sr-only" id="filter-feedback" role="status" aria-live="polite"></span><button class="toggle-blocked" id="toggle-blocked" type="button" hidden>Ver publicaciones bloqueadas</button><div class="status loading" id="status" role="status">Conectando con el directorio…</div><div class="grid" id="grid"></div><div class="empty" id="empty" hidden><h3>Todavía no hay grupos por acá</h3><p>Podés ser la primera persona en compartir uno.</p></div>
       <section class="directory-guide" aria-labelledby="guide-title">
         <h2 id="guide-title">Encontrá grupos de WhatsApp para tus intereses</h2>
         <p>Grupos Web es un directorio abierto para descubrir comunidades de WhatsApp y compartir grupos públicos. Buscá por nombre, categoría o descripción para encontrar espacios sobre temas que te interesan.</p>
