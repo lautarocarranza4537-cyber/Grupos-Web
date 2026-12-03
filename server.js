@@ -26,6 +26,7 @@ const postAttempts = new Map();
 const commentAttempts = new Map();
 const commentActionAttempts = new Map();
 const reportAttempts = new Map();
+const giftAttempts = new Map();
 
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
@@ -180,6 +181,22 @@ async function initializeDatabase() {
         UNIQUE (group_id, user_id)
       )
     `);
+    // Add-only storage for individual holiday gifts. No groups or user records are touched.
+    await pool.query(`CREATE TABLE IF NOT EXISTS holiday_gifts (
+      id BIGSERIAL PRIMARY KEY,
+      share_hash CHAR(64) NOT NULL UNIQUE,
+      manage_hash CHAR(64) NOT NULL UNIQUE,
+      recipient VARCHAR(16) NOT NULL CHECK (recipient IN ('pareja','amigo','abuelos','familia')),
+      to_name VARCHAR(60) NOT NULL,
+      from_name VARCHAR(60) NOT NULL,
+      message VARCHAR(500) NOT NULL,
+      photos JSONB NOT NULL DEFAULT '[]'::jsonb,
+      active BOOLEAN NOT NULL DEFAULT TRUE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      cancelled_at TIMESTAMPTZ
+    )`);
+    await pool.query('CREATE INDEX IF NOT EXISTS holiday_gifts_active_created_idx ON holiday_gifts (active, created_at DESC)');
+
     const legacy = await pool.query('SELECT id, group_url FROM groups_public WHERE group_url_key IS NULL');
     for (const row of legacy.rows) {
       const key = normalizeGroupUrl(row.group_url);
@@ -326,6 +343,75 @@ function limited(req, res, next) {
 }
 
 app.get('/health', (req, res) => res.status(dbReady ? 200 : 503).json({ ok: dbReady, database: dbReady ? 'ready' : 'waiting' }));
+
+function limitGiftCreation(req, res, next) {
+  const now = Date.now(), key = req.ip || 'unknown';
+  let row = giftAttempts.get(key);
+  if (!row || row.until < now) row = { count: 0, until: now + 60 * 60 * 1000 };
+  if (row.count >= 4) return res.status(429).json({ error: 'Ya creaste varias sorpresas desde esta conexión. Probá de nuevo un rato más tarde.' });
+  row.count++; giftAttempts.set(key, row);
+  if (giftAttempts.size > 5000) for (const [k, v] of giftAttempts) if (v.until < now) giftAttempts.delete(k);
+  next();
+}
+
+// A random public link opens one gift. Its independent 256-bit management
+// secret is stored only as a hash and can deactivate the public link.
+app.post('/api/regalos', requireDatabase, requireSameOrigin, limitGiftCreation, async (req, res, next) => {
+  const body = req.body || {};
+  const recipient = ['pareja','amigo','abuelos','familia'].includes(body.recipient) ? body.recipient : '';
+  const toName = cleanText(body.to, 60), fromName = cleanText(body.from, 60), message = cleanText(body.message, 500);
+  const photos = Array.isArray(body.photos) ? body.photos : [];
+  if (!recipient) return res.status(400).json({ error: 'Elegí para quién es la sorpresa.' });
+  if (!toName || !fromName || message.length < 5) return res.status(400).json({ error: 'Completá los nombres y una dedicatoria de al menos 5 caracteres.' });
+  if (photos.length > 4 || photos.some(x => typeof x !== 'string' || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(x) || x.length > 350000) || photos.reduce((n,x)=>n+x.length,0)>1250000) {
+    return res.status(400).json({ error: 'Elegí hasta 4 fotos JPG más livianas para el álbum.' });
+  }
+  const shareToken = crypto.randomBytes(16).toString('hex'), manageToken = crypto.randomBytes(32).toString('hex');
+  try {
+    await pool.query(`INSERT INTO holiday_gifts (share_hash,manage_hash,recipient,to_name,from_name,message,photos)
+      VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb)`, [hashToken(shareToken),hashToken(manageToken),recipient,toName,fromName,message,JSON.stringify(photos)]);
+    res.status(201).json({ shareToken, manageToken });
+  } catch (error) { next(error); }
+});
+
+app.get('/api/regalos/gestionar/:secret', requireDatabase, async (req, res, next) => {
+  const secret = /^[a-f0-9]{64}$/.test(req.params.secret || '') ? req.params.secret : '';
+  if (!secret) return res.status(404).json({ error: 'Este link privado no es válido.' });
+  try {
+    const result = await pool.query('SELECT to_name,active FROM holiday_gifts WHERE manage_hash=$1 LIMIT 1',[hashToken(secret)]);
+    if (!result.rowCount) return res.status(404).json({ error: 'Este link privado no es válido.' });
+    res.setHeader('Cache-Control','no-store');
+    res.json({ to:result.rows[0].to_name,active:result.rows[0].active });
+  } catch(error) { next(error); }
+});
+app.post('/api/regalos/gestionar/:secret/cancel', requireDatabase, requireSameOrigin, async (req, res, next) => {
+  const secret = /^[a-f0-9]{64}$/.test(req.params.secret || '') ? req.params.secret : '';
+  if (!secret) return res.status(404).json({ error: 'Este link privado no es válido.' });
+  try {
+    const result = await pool.query(`UPDATE holiday_gifts SET active=FALSE,cancelled_at=COALESCE(cancelled_at,NOW())
+      WHERE manage_hash=$1 RETURNING active`,[hashToken(secret)]);
+    if (!result.rowCount) return res.status(404).json({ error: 'Este link privado no es válido.' });
+    res.json({ ok:true,active:false });
+  } catch(error) { next(error); }
+});
+app.get('/api/regalos/:token', requireDatabase, async (req, res, next) => {
+  const token = /^[a-f0-9]{32}$/.test(req.params.token || '') ? req.params.token : '';
+  if (!token) return res.status(404).json({ error: 'Este regalo ya no está disponible.' });
+  try {
+    const result = await pool.query('SELECT recipient,to_name,from_name,message,photos FROM holiday_gifts WHERE share_hash=$1 AND active=TRUE LIMIT 1',[hashToken(token)]);
+    res.setHeader('Cache-Control','no-store');
+    if (!result.rowCount) return res.status(404).json({ error: 'Este regalo ya no está disponible.' });
+    const g=result.rows[0];res.json({ recipient:g.recipient,to:g.to_name,from:g.from_name,message:g.message,photos:g.photos });
+  } catch(error) { next(error); }
+});
+app.get('/r/:token', (req,res,next) => {
+  if (!/^[a-f0-9]{32}$/.test(req.params.token || '')) return res.status(404).type('text').send('No se encontró esa sorpresa.');
+  res.sendFile(path.join(__dirname,'public','regalo.html'));
+});
+app.get('/gestionar/:secret', (req,res,next) => {
+  if (!/^[a-f0-9]{64}$/.test(req.params.secret || '')) return res.status(404).type('text').send('No se encontró ese link privado.');
+  res.sendFile(path.join(__dirname,'public','regalo.html'));
+});
 
 function escapeHtml(value) {
   return String(value == null ? '' : value).replace(/[&<>\"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', "'": '&#39;' })[char]);
