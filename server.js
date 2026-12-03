@@ -388,8 +388,7 @@ app.post('/api/regalos/gestionar/:secret/cancel', requireDatabase, requireSameOr
   const secret = /^[a-f0-9]{64}$/.test(req.params.secret || '') ? req.params.secret : '';
   if (!secret) return res.status(404).json({ error: 'Este link privado no es válido.' });
   try {
-    const result = await pool.query(`UPDATE holiday_gifts SET active=FALSE,cancelled_at=COALESCE(cancelled_at,NOW())
-      WHERE manage_hash=$1 RETURNING active`,[hashToken(secret)]);
+    const result = await pool.query('DELETE FROM holiday_gifts WHERE manage_hash=$1 RETURNING id',[hashToken(secret)]);
     if (!result.rowCount) return res.status(404).json({ error: 'Este link privado no es válido.' });
     res.json({ ok:true,active:false });
   } catch(error) { next(error); }
