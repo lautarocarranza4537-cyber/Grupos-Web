@@ -27,6 +27,7 @@ const commentAttempts = new Map();
 const commentActionAttempts = new Map();
 const reportAttempts = new Map();
 const giftAttempts = new Map();
+const youtubeSearchAttempts = new Map();
 
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
@@ -199,6 +200,7 @@ async function initializeDatabase() {
     await pool.query('ALTER TABLE holiday_gifts ADD COLUMN IF NOT EXISTS song_video_id VARCHAR(11)');
     await pool.query('ALTER TABLE holiday_gifts ADD COLUMN IF NOT EXISTS song_title VARCHAR(100)');
     await pool.query('ALTER TABLE holiday_gifts ADD COLUMN IF NOT EXISTS song_start INTEGER NOT NULL DEFAULT 0');
+    await pool.query('ALTER TABLE holiday_gifts ADD COLUMN IF NOT EXISTS song_end INTEGER');
 
     const legacy = await pool.query('SELECT id, group_url FROM groups_public WHERE group_url_key IS NULL');
     for (const row of legacy.rows) {
@@ -359,6 +361,25 @@ function limitGiftCreation(req, res, next) {
 
 // A random public link opens one gift. Its independent 256-bit management
 // secret is stored only as a hash and can deactivate the public link.
+app.get('/api/regalos/buscar-canciones', requireDatabase, async (req, res, next) => {
+  const query=cleanText(req.query.q,120);
+  if(query.length<2)return res.status(400).json({error:'Escribí al menos 2 caracteres para buscar.'});
+  if(!process.env.YOUTUBE_API_KEY)return res.status(503).json({error:'El buscador interno todavía no está configurado. Falta la clave oficial de YouTube en el servidor.'});
+  const now=Date.now(),key=req.ip||'unknown';let row=youtubeSearchAttempts.get(key);
+  if(!row||row.until<now)row={count:0,until:now+60*1000};
+  if(row.count>=12)return res.status(429).json({error:'Hiciste varias búsquedas seguidas; esperá un minuto y volvé a intentar.'});
+  row.count++;youtubeSearchAttempts.set(key,row);
+  try{
+    const url=new URL('https://youtube.googleapis.com/youtube/v3/search');
+    url.searchParams.set('part','snippet');url.searchParams.set('type','video');url.searchParams.set('maxResults','8');url.searchParams.set('safeSearch','moderate');url.searchParams.set('q',query);url.searchParams.set('key',process.env.YOUTUBE_API_KEY);
+    const response=await fetch(url,{headers:{'Accept':'application/json'},signal:AbortSignal.timeout(12000)});
+    const data=await response.json();
+    if(!response.ok){console.error('YouTube API búsqueda respondió',response.status,data.error&&data.error.code);return res.status(502).json({error:'YouTube no pudo completar la búsqueda. Probá otra vez más tarde.'});}
+    const items=(data.items||[]).filter(x=>/^[A-Za-z0-9_-]{11}$/.test(x.id&&x.id.videoId||'')).map(x=>({videoId:x.id.videoId,title:cleanText(x.snippet&&x.snippet.title,160),channel:cleanText(x.snippet&&x.snippet.channelTitle,100),thumbnail:x.snippet&&x.snippet.thumbnails&&(x.snippet.thumbnails.medium||x.snippet.thumbnails.default)&&(x.snippet.thumbnails.medium||x.snippet.thumbnails.default).url||''})).filter(x=>/^https:\/\/i.ytimg.com\//.test(x.thumbnail));
+    res.setHeader('Cache-Control','no-store');res.json({items});
+  }catch(error){next(error);}
+});
+
 app.post('/api/regalos', requireDatabase, requireSameOrigin, limitGiftCreation, async (req, res, next) => {
   const body = req.body || {};
   const recipient = ['pareja','amigo','abuelos','familia'].includes(body.recipient) ? body.recipient : '';
@@ -367,8 +388,10 @@ app.post('/api/regalos', requireDatabase, requireSameOrigin, limitGiftCreation, 
   const songVideoId = recipient === 'pareja' && /^[A-Za-z0-9_-]{11}$/.test(body.songVideoId || '') ? body.songVideoId : null;
   const songTitle = songVideoId ? cleanText(body.songTitle || 'Nuestra canción',100) || 'Nuestra canción' : null;
   const songStart = songVideoId && Number.isInteger(body.songStart) && body.songStart >= 0 && body.songStart <= 21600 ? body.songStart : 0;
+  const songEnd = songVideoId && Number.isInteger(body.songEnd) && body.songEnd > songStart && body.songEnd <= 21600 ? body.songEnd : null;
   if (recipient === 'pareja' && body.songVideoId && !songVideoId) return res.status(400).json({ error: 'El video elegido no es válido.' });
   if (recipient === 'pareja' && body.songStart != null && (!Number.isInteger(body.songStart) || body.songStart < 0 || body.songStart > 21600)) return res.status(400).json({ error: 'El momento de inicio no es válido.' });
+  if (recipient === 'pareja' && body.songEnd != null && (!Number.isInteger(body.songEnd) || body.songEnd <= songStart || body.songEnd > 21600)) return res.status(400).json({ error: 'El fin del fragmento debe ser posterior a su inicio.' });
   if (!recipient) return res.status(400).json({ error: 'Elegí para quién es la sorpresa.' });
   if (!toName || !fromName || message.length < 5) return res.status(400).json({ error: 'Completá los nombres y una dedicatoria de al menos 5 caracteres.' });
   if (photos.length > 4 || photos.some(x => typeof x !== 'string' || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(x) || x.length > 350000) || photos.reduce((n,x)=>n+x.length,0)>1250000) {
@@ -376,8 +399,8 @@ app.post('/api/regalos', requireDatabase, requireSameOrigin, limitGiftCreation, 
   }
   const shareToken = crypto.randomBytes(16).toString('hex'), manageToken = crypto.randomBytes(32).toString('hex');
   try {
-    await pool.query(`INSERT INTO holiday_gifts (share_hash,manage_hash,recipient,to_name,from_name,message,photos,song_video_id,song_title,song_start)
-      VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9,$10)`, [hashToken(shareToken),hashToken(manageToken),recipient,toName,fromName,message,JSON.stringify(photos),songVideoId,songTitle,songStart]);
+    await pool.query(`INSERT INTO holiday_gifts (share_hash,manage_hash,recipient,to_name,from_name,message,photos,song_video_id,song_title,song_start,song_end)
+      VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9,$10,$11)`, [hashToken(shareToken),hashToken(manageToken),recipient,toName,fromName,message,JSON.stringify(photos),songVideoId,songTitle,songStart,songEnd]);
     res.status(201).json({ shareToken, manageToken });
   } catch (error) { next(error); }
 });
@@ -405,10 +428,10 @@ app.get('/api/regalos/:token', requireDatabase, async (req, res, next) => {
   const token = /^[a-f0-9]{32}$/.test(req.params.token || '') ? req.params.token : '';
   if (!token) return res.status(404).json({ error: 'Este regalo ya no está disponible.' });
   try {
-    const result = await pool.query('SELECT recipient,to_name,from_name,message,photos,song_video_id,song_title,song_start FROM holiday_gifts WHERE share_hash=$1 AND active=TRUE LIMIT 1',[hashToken(token)]);
+    const result = await pool.query('SELECT recipient,to_name,from_name,message,photos,song_video_id,song_title,song_start,song_end FROM holiday_gifts WHERE share_hash=$1 AND active=TRUE LIMIT 1',[hashToken(token)]);
     res.setHeader('Cache-Control','no-store');
     if (!result.rowCount) return res.status(404).json({ error: 'Este regalo ya no está disponible.' });
-    const g=result.rows[0];res.json({ recipient:g.recipient,to:g.to_name,from:g.from_name,message:g.message,photos:g.photos,songVideoId:g.song_video_id,songTitle:g.song_title,songStart:g.song_start });
+    const g=result.rows[0];res.json({ recipient:g.recipient,to:g.to_name,from:g.from_name,message:g.message,photos:g.photos,songVideoId:g.song_video_id,songTitle:g.song_title,songStart:g.song_start,songEnd:g.song_end });
   } catch(error) { next(error); }
 });
 app.get('/r/:token', (req,res,next) => {
