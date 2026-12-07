@@ -27,7 +27,6 @@ const commentAttempts = new Map();
 const commentActionAttempts = new Map();
 const reportAttempts = new Map();
 const giftAttempts = new Map();
-const youtubeSearchAttempts = new Map();
 
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
@@ -361,25 +360,6 @@ function limitGiftCreation(req, res, next) {
 
 // A random public link opens one gift. Its independent 256-bit management
 // secret is stored only as a hash and can deactivate the public link.
-app.get('/api/regalos/buscar-canciones', requireDatabase, async (req, res, next) => {
-  const query=cleanText(req.query.q,120);
-  if(query.length<2)return res.status(400).json({error:'Escribí al menos 2 caracteres para buscar.'});
-  if(!process.env.YOUTUBE_API_KEY)return res.status(503).json({error:'El buscador interno todavía no está configurado. Falta la clave oficial de YouTube en el servidor.'});
-  const now=Date.now(),key=req.ip||'unknown';let row=youtubeSearchAttempts.get(key);
-  if(!row||row.until<now)row={count:0,until:now+60*1000};
-  if(row.count>=12)return res.status(429).json({error:'Hiciste varias búsquedas seguidas; esperá un minuto y volvé a intentar.'});
-  row.count++;youtubeSearchAttempts.set(key,row);
-  try{
-    const url=new URL('https://youtube.googleapis.com/youtube/v3/search');
-    url.searchParams.set('part','snippet');url.searchParams.set('type','video');url.searchParams.set('maxResults','8');url.searchParams.set('safeSearch','moderate');url.searchParams.set('q',query);url.searchParams.set('key',process.env.YOUTUBE_API_KEY);
-    const response=await fetch(url,{headers:{'Accept':'application/json'},signal:AbortSignal.timeout(12000)});
-    const data=await response.json();
-    if(!response.ok){console.error('YouTube API búsqueda respondió',response.status,data.error&&data.error.code);return res.status(502).json({error:'YouTube no pudo completar la búsqueda. Probá otra vez más tarde.'});}
-    const items=(data.items||[]).filter(x=>/^[A-Za-z0-9_-]{11}$/.test(x.id&&x.id.videoId||'')).map(x=>({videoId:x.id.videoId,title:cleanText(x.snippet&&x.snippet.title,160),channel:cleanText(x.snippet&&x.snippet.channelTitle,100),thumbnail:x.snippet&&x.snippet.thumbnails&&(x.snippet.thumbnails.medium||x.snippet.thumbnails.default)&&(x.snippet.thumbnails.medium||x.snippet.thumbnails.default).url||''})).filter(x=>/^https:\/\/i.ytimg.com\//.test(x.thumbnail));
-    res.setHeader('Cache-Control','no-store');res.json({items});
-  }catch(error){next(error);}
-});
-
 app.post('/api/regalos', requireDatabase, requireSameOrigin, limitGiftCreation, async (req, res, next) => {
   const body = req.body || {};
   const recipient = ['pareja','amigo','abuelos','familia'].includes(body.recipient) ? body.recipient : '';
