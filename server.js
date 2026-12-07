@@ -196,6 +196,9 @@ async function initializeDatabase() {
       cancelled_at TIMESTAMPTZ
     )`);
     await pool.query('CREATE INDEX IF NOT EXISTS holiday_gifts_active_created_idx ON holiday_gifts (active, created_at DESC)');
+    await pool.query('ALTER TABLE holiday_gifts ADD COLUMN IF NOT EXISTS song_video_id VARCHAR(11)');
+    await pool.query('ALTER TABLE holiday_gifts ADD COLUMN IF NOT EXISTS song_title VARCHAR(100)');
+    await pool.query('ALTER TABLE holiday_gifts ADD COLUMN IF NOT EXISTS song_start INTEGER NOT NULL DEFAULT 0');
 
     const legacy = await pool.query('SELECT id, group_url FROM groups_public WHERE group_url_key IS NULL');
     for (const row of legacy.rows) {
@@ -361,6 +364,11 @@ app.post('/api/regalos', requireDatabase, requireSameOrigin, limitGiftCreation, 
   const recipient = ['pareja','amigo','abuelos','familia'].includes(body.recipient) ? body.recipient : '';
   const toName = cleanText(body.to, 60), fromName = cleanText(body.from, 60), message = cleanText(body.message, 500);
   const photos = Array.isArray(body.photos) ? body.photos : [];
+  const songVideoId = recipient === 'pareja' && /^[A-Za-z0-9_-]{11}$/.test(body.songVideoId || '') ? body.songVideoId : null;
+  const songTitle = songVideoId ? cleanText(body.songTitle || 'Nuestra canción',100) || 'Nuestra canción' : null;
+  const songStart = songVideoId && Number.isInteger(body.songStart) && body.songStart >= 0 && body.songStart <= 21600 ? body.songStart : 0;
+  if (recipient === 'pareja' && body.songVideoId && !songVideoId) return res.status(400).json({ error: 'El video elegido no es válido.' });
+  if (recipient === 'pareja' && body.songStart != null && (!Number.isInteger(body.songStart) || body.songStart < 0 || body.songStart > 21600)) return res.status(400).json({ error: 'El momento de inicio no es válido.' });
   if (!recipient) return res.status(400).json({ error: 'Elegí para quién es la sorpresa.' });
   if (!toName || !fromName || message.length < 5) return res.status(400).json({ error: 'Completá los nombres y una dedicatoria de al menos 5 caracteres.' });
   if (photos.length > 4 || photos.some(x => typeof x !== 'string' || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(x) || x.length > 350000) || photos.reduce((n,x)=>n+x.length,0)>1250000) {
@@ -368,8 +376,8 @@ app.post('/api/regalos', requireDatabase, requireSameOrigin, limitGiftCreation, 
   }
   const shareToken = crypto.randomBytes(16).toString('hex'), manageToken = crypto.randomBytes(32).toString('hex');
   try {
-    await pool.query(`INSERT INTO holiday_gifts (share_hash,manage_hash,recipient,to_name,from_name,message,photos)
-      VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb)`, [hashToken(shareToken),hashToken(manageToken),recipient,toName,fromName,message,JSON.stringify(photos)]);
+    await pool.query(`INSERT INTO holiday_gifts (share_hash,manage_hash,recipient,to_name,from_name,message,photos,song_video_id,song_title,song_start)
+      VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9,$10)`, [hashToken(shareToken),hashToken(manageToken),recipient,toName,fromName,message,JSON.stringify(photos),songVideoId,songTitle,songStart]);
     res.status(201).json({ shareToken, manageToken });
   } catch (error) { next(error); }
 });
@@ -397,10 +405,10 @@ app.get('/api/regalos/:token', requireDatabase, async (req, res, next) => {
   const token = /^[a-f0-9]{32}$/.test(req.params.token || '') ? req.params.token : '';
   if (!token) return res.status(404).json({ error: 'Este regalo ya no está disponible.' });
   try {
-    const result = await pool.query('SELECT recipient,to_name,from_name,message,photos FROM holiday_gifts WHERE share_hash=$1 AND active=TRUE LIMIT 1',[hashToken(token)]);
+    const result = await pool.query('SELECT recipient,to_name,from_name,message,photos,song_video_id,song_title,song_start FROM holiday_gifts WHERE share_hash=$1 AND active=TRUE LIMIT 1',[hashToken(token)]);
     res.setHeader('Cache-Control','no-store');
     if (!result.rowCount) return res.status(404).json({ error: 'Este regalo ya no está disponible.' });
-    const g=result.rows[0];res.json({ recipient:g.recipient,to:g.to_name,from:g.from_name,message:g.message,photos:g.photos });
+    const g=result.rows[0];res.json({ recipient:g.recipient,to:g.to_name,from:g.from_name,message:g.message,photos:g.photos,songVideoId:g.song_video_id,songTitle:g.song_title,songStart:g.song_start });
   } catch(error) { next(error); }
 });
 app.get('/r/:token', (req,res,next) => {
